@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>טריפל אס אנרגיה מתחדשת – צ'אט אתרים (דמו)</title>
+  <style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px}code{background:#f3f3f3;padding:2px 5px;border-radius:4px}</style>
+</head>
+<body>
+  <h1>שירות הצ'אט של טריפל אס אנרגיה מתחדשת</h1>
+  <p>דף בדיקה מקומי. שני יועצים: <b>איגור</b> (אגירה) ו<b>שמשון</b> (סולארי). בחרו יועץ בכתובת: <code>?persona=igor</code> או <code>?persona=shimshon</code>.</p>
+  <p>הטמעה: <code>&lt;script src="https://HOST/widget.js" data-persona="igor" defer&gt;&lt;/script&gt;</code></p>
+  <p>בדיקת שירות: <a href="/health">/health</a></p>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search).get("persona") === "igor" ? "igor" : "shimshon";
+      var s = document.createElement("script"); s.src = "/widget.js"; s.setAttribute("data-persona", p); document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

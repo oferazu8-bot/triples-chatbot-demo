@@ -1,6 +1,10 @@
+node_modules/
+dist/
+data/*
+!data/.gitkeep
+.env
+.DS_Store
+# legacy Python demo leftovers
 .venv/
 __pycache__/
 *.pyc
-data/*.db
-data/outbox/*.json
-.DS_Store
