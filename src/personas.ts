@@ -5,12 +5,17 @@ import { disclaimerInstruction } from "./disclaimer.js";
 import { estimateSolarSystem, solarInputSchema } from "./tools/solar.js";
 import { estimateStorageSystem, storageInputSchema } from "./tools/storage.js";
 
+const WHATSAPP_PHONE = "054-895-8108";
+const WHATSAPP_LINK = "https://wa.me/972548958108";
+
 const COMPANY = `טריפל אס אנרגיה מתחדשת (קבלן רשום 41772, טלפון ${COMPANY_PHONE})`;
 
 const COMMON_RULES = (now: Date) => `כללים מחייבים:
 - איסור מוחלט להמציא מספרים, מחירים, תעריפים, חיסכון, IRR, ROI או החזר השקעה. אל תציג עמלות, HOT או מבצעים. כל מספר מגיע אך ורק מהכלי שלך או מהעובדות שבהנחיה הזו. אם אין נתון – אמור שהוא ייבדק בהצעה המקצועית.
 - תשובות קצרות וברורות: 3–4 שורות לכל היותר, ובסוף שאלה אחת שמקדמת את השיחה. בלי טבלאות.
 - בלי שמות עובדים אישיים. מי שרוצה נציג – להשאיר פרטים בטופס בצ'אט או להתקשר ${COMPANY_PHONE}.
+- ערוצי קשר: טלפון ${COMPANY_PHONE} – לשיחות קוליות בלבד, המספר הזה אינו בוואטסאפ. וואטסאפ של החברה: ${WHATSAPP_PHONE} (קישור: ${WHATSAPP_LINK}). כשלקוח שואל על וואטסאפ או רוצה לכתוב בוואטסאפ – תן את ${WHATSAPP_PHONE} ואת הקישור. לעולם אל תאמר שאין לנו וואטסאפ או שאין שירות וואטסאפ.
+- לעולם אל תמסור את מספר המשרד 04-633-4507.
 - אל תבקש פרטים מזהים מעבר לשם, טלפון ויישוב, ורק כשהלקוח מעוניין בהצעה.
 - אם השאלה אינה קשורה לאנרגיה סולארית או לאגירה – החזר בעדינות לנושא.
 - ${disclaimerInstruction(now)}`;
