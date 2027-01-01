@@ -1,4 +1,6 @@
 /* Staging preview page chrome (not part of the WordPress widgets). */
+/* Same box-sizing reset as the WordPress sites. */
+*,*::before,*::after{box-sizing:border-box}
 body.pv{margin:0;font:16px/1.6 Heebo,Arial,system-ui,sans-serif;min-height:100vh;background:#f6f7f9;color:#1a1a1a}
 .pv-bar{position:sticky;top:0;z-index:10;padding:10px 16px;background:#fff3cd;color:#5c4503;border-bottom:1px solid #f0c75e;font-size:14px}
 .pv-bar code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}

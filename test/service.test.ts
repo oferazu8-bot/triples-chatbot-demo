@@ -97,6 +97,12 @@ test("prompts: 074-710-74-31 is the only phone number; no WhatsApp number or lin
     assert.match(p, /open_service_request/);
     assert.match(p, /שירות טריפל אס/);
     assert.match(p, /אל תבקש ואל תציע לשלוח תמונות/);
+    assert.match(p, /במשפט קצר אחד/);
+    assert.match(p, /אל תכתוב שנפתחה קריאה/);
+    assert.match(p, /שאלת המשך או שאלת מכירה/);
+    const note = (spec.tools.open_service_request!.run({ summary: "המהפך מציג תקלה" }, NOW()) as { note: string }).note;
+    assert.match(note, /עדיין לא נפתחה קריאת שירות/);
+    assert.match(note, /אל תבטיח שיחזרו אליו/);
     assert.match(p, /החישוב לפי החלטות רשות החשמל 75705 ו-75704 \(2027–2031\)\. ט\.ל\.ח\./);
     assert.ok("open_service_request" in spec.tools);
   }
