@@ -65,7 +65,7 @@ Deploy only after Ofer's «תעלה». Embedding this widget on the live WordPre
 - `IP_HASH_SALT` (rate-limit key salt; random per process if unset), `ALLOWED_ORIGINS` (extra CORS origins, comma-separated).
 - `BEN_INTAKE_URL`, `BEN_INTAKE_KEY`, `WP_LEAD_WEBHOOK_STORAGE`, `WP_LEAD_WEBHOOK_SOLAR`: lead forwarding. Set these only with Ofer's approval.
 - `SERVICE_CHAT_URL` (not a secret): service page «שירות טריפל אס» for the handoff, default `https://app.triplesolar.co.il/service-chat`. It always opens in a new tab, never in an iframe. The bots stay sales/info bots: no service mode and no photo upload.
-- The only phone number the bots may mention is 074-710-74-31.
+- Contact channels in both prompts (as live in `src/personas.ts`): voice calls 074-710-74-31 only (not on WhatsApp); WhatsApp 054-895-8108, link `https://wa.me/972548958108`; never give the office number.
 - Updated WordPress widgets (handoff) are in `integrations/`. Staging previews are at `/preview/solar.html` and `/preview/storage.html`.
 
 ## Key decisions and history

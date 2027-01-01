@@ -88,12 +88,16 @@ test("resolveHandoff: model phone is used only if the customer typed it", () => 
 
 /* ---------- persona prompts ---------- */
 
-test("prompts: 074-710-74-31 is the only phone number; no WhatsApp number or link; service rules present", () => {
+test("prompts: voice 074-710-74-31 + WhatsApp 054-895-8108 (wa.me/972548958108), office number never given; service rules present", () => {
   for (const spec of Object.values(PERSONA_SPECS)) {
     const p = spec.systemPrompt(NOW());
-    const phones = p.match(/0\d{1,2}-?\d{3}-?\d{2}-?\d{2}|0\d{1,2}-\d{7}/g) ?? [];
-    assert.deepEqual([...new Set(phones)], ["074-710-74-31"], spec.id);
-    assert.ok(!/wa\.me|054-?895|04-?633/.test(p), spec.id);
+    assert.match(p, /טלפון 074-710-74-31 – לשיחות קוליות בלבד, המספר הזה אינו בוואטסאפ/, spec.id);
+    assert.match(p, /וואטסאפ של החברה: 054-895-8108 \(קישור: https:\/\/wa\.me\/972548958108\)/, spec.id);
+    assert.match(p, /לעולם אל תאמר שאין לנו וואטסאפ/, spec.id);
+    assert.match(p, /לעולם אל תמסור את מספר המשרד 04-633-4507/, spec.id);
+    const waLinks = p.match(/wa\.me\/\d+/g) ?? [];
+    assert.ok(waLinks.length > 0 && waLinks.every((l) => l === "wa.me/972548958108"), spec.id);
+    assert.ok(!/המספר היחיד שמותר/.test(p), spec.id);
     assert.match(p, /open_service_request/);
     assert.match(p, /שירות טריפל אס/);
     assert.match(p, /אל תבקש ואל תציע לשלוח תמונות/);

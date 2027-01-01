@@ -22,7 +22,7 @@ export const SERVICE_SOURCE: Record<Persona, { sourceSite: string; botName: stri
   shimshon: { sourceSite: "triplesolar.co.il", botName: "שמשון" },
 };
 
-/** Company numbers (current and legacy) that are never treated as a customer phone. */
+/** Company numbers (voice line, WhatsApp, office) that are never treated as a customer phone. */
 const COMPANY_NUMBERS = new Set([COMPANY_PHONE, "054-895-8108", "04-633-4507"].map((p) => p.replace(/\D/g, "")));
 
 export interface ServiceLinkParams {
