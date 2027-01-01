@@ -64,6 +64,9 @@ Deploy only after Ofer's «תעלה». Embedding this widget on the live WordPre
 - `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-4.1`), `CHAT_ENABLED` (kill switch: `false`/`0`/`off`).
 - `IP_HASH_SALT` (rate-limit key salt; random per process if unset), `ALLOWED_ORIGINS` (extra CORS origins, comma-separated).
 - `BEN_INTAKE_URL`, `BEN_INTAKE_KEY`, `WP_LEAD_WEBHOOK_STORAGE`, `WP_LEAD_WEBHOOK_SOLAR`: lead forwarding. Set these only with Ofer's approval.
+- `SERVICE_CHAT_URL` (not a secret): service page «שירות טריפל אס» for the handoff, default `https://app.triplesolar.co.il/service-chat`. It always opens in a new tab, never in an iframe. The bots stay sales/info bots: no service mode and no photo upload.
+- The only phone number the bots may mention is 074-710-74-31.
+- Updated WordPress widgets (handoff) are in `integrations/`. Staging previews are at `/preview/solar.html` and `/preview/storage.html`.
 
 ## Key decisions and history
 - v1 (Python/Flask FAQ demo, `kb.json` matching) was replaced by the Node/TS AI service per `/workspace/site-chats/brief-chatbot.md` (2026-12-21).

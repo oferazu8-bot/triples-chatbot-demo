@@ -1,0 +1,9 @@
+/* Staging preview page chrome (not part of the WordPress widgets). */
+body.pv{margin:0;font:16px/1.6 Heebo,Arial,system-ui,sans-serif;min-height:100vh;background:#f6f7f9;color:#1a1a1a}
+.pv-bar{position:sticky;top:0;z-index:10;padding:10px 16px;background:#fff3cd;color:#5c4503;border-bottom:1px solid #f0c75e;font-size:14px}
+.pv-bar code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}
+.pv-bar a{color:#5c4503;font-weight:700;margin-inline-start:8px}
+.pv-main{max-width:720px;margin:40px auto;padding:0 16px 160px}
+.pv-main h1{font-size:28px;margin:0 0 12px}
+/* WordPress core helper used by the solar markup. */
+.screen-reader-text{border:0;clip:rect(1px,1px,1px,1px);clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute!important;width:1px;word-wrap:normal!important}

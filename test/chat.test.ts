@@ -33,7 +33,8 @@ test("streams SSE, runs the solar tool, attaches the disclaimer, persists server
     assert.equal(calls[0]!.messages.length, 2);
     assert.equal(calls[0]!.messages[0]!.role, "system");
     assert.match(String(calls[0]!.messages[0]!.content), /שמשון/);
-    assert.deepEqual(calls[0]!.tools!.map((t) => (t as { function: { name: string } }).function.name), ["estimate_solar_system"]);
+    assert.deepEqual(calls[0]!.tools!.map((t) => (t as { function: { name: string } }).function.name), ["estimate_solar_system", "open_service_request"]);
+    assert.equal(done.data.handoff, undefined, "a sales question gets no service handoff");
     // Model call 2 carries the deterministic tool result.
     const toolMsg = calls[1]!.messages.find((m) => m.role === "tool")!;
     const result = JSON.parse(String(toolMsg.content));

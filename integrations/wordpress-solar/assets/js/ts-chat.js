@@ -1,7 +1,11 @@
-/* ts-chat.js — «שמשון» AI chat widget (1.1.4.11). Config: window.tsChat (inc/chat-widget.php).
+/* ts-chat.js — «שמשון» AI chat widget (1.1.4.13 – service handoff). Config: window.tsChat (inc/chat-widget.php).
  * Streams POST {api}/api/chat (SSE events: session, delta, tool, done, error). Anonymous sessionId + token
  * and a short transcript live in localStorage. Lead form → WP REST ts-solar/v1/chat-lead + {api}/api/leads.
- * Opening the chat closes the #tsfab panel, and opening #tsfab closes the chat. */
+ * Opening the chat closes the #tsfab panel, and opening #tsfab closes the chat.
+ * Service handoff («שירות טריפל אס»): the welcome bubble offers «שאלה / הצעת מחיר» (focus the input) and
+ * «תקלה / שירות» (service page in a NEW TAB, never an iframe). When a reply's `done` event carries
+ * `handoff.url`, a «פתיחת קריאת שירות» link is added under it. The service URL comes from {api}/api/config
+ * (fetched once, on first open); window.tsChat.serviceUrl overrides it. wpLeadUrl is optional (staging previews). */
 (function () {
   "use strict";
   var C = window.tsChat || {};
@@ -17,6 +21,9 @@
   var DISC = C.disclaimer || "החישוב לפי החלטות רשות החשמל 75705 ו-75704 (2027–2031). ט.ל.ח.";
   var KEY = "ts-shimshon-chat";
   var MAX_KEEP = 40;
+  function safeUrl(u) { return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ""; }
+  var SERVICE_URL = safeUrl(C.serviceUrl) ||
+    "https://app.triplesolar.co.il/service-chat?source_site=triplesolar.co.il&bot_name=" + encodeURIComponent("שמשון");
 
   var log = root.querySelector(".tsch-log");
   var msgs = root.querySelector(".tsch-msgs");
@@ -147,11 +154,66 @@
     live.textContent = text;
     scrollEnd();
   }
+  /* ---------- Service handoff («שירות טריפל אס», new tab only) ---------- */
+  var EXT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>';
+  function serviceLink(href, label, where) {
+    var a = document.createElement("a");
+    a.className = "tsch-act is-svc";
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.innerHTML = '<span></span>' + EXT_ICON + '<span class="screen-reader-text"> (נפתח בלשונית חדשה)</span>';
+    a.firstChild.textContent = label;
+    a.addEventListener("click", function () { track("chat_service_open", { where: where }); });
+    return a;
+  }
+  function addHandoff(b, url) {
+    url = safeUrl(url);
+    if (!url || b.querySelector(".tsch-acts")) return;
+    var g = document.createElement("span");
+    g.className = "tsch-acts";
+    g.appendChild(serviceLink(url, "פתיחת קריאת שירות", "reply"));
+    var disc = b.querySelector(".tsch-disc");
+    b.insertBefore(g, disc || null);
+  }
+  // Opening choice: one group inside the welcome bubble (the welcome block is static, so it never duplicates).
+  var entryLink = null;
+  (function () {
+    var wb = welcome.querySelector(".tsch-msg .tsch-b");
+    if (!wb || wb.querySelector(".tsch-acts")) return;
+    var g = document.createElement("span");
+    g.className = "tsch-acts is-entry";
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", "במה אפשר לעזור?");
+    var sales = document.createElement("button");
+    sales.type = "button";
+    sales.className = "tsch-act";
+    sales.textContent = "שאלה / הצעת מחיר";
+    sales.addEventListener("click", function () { track("chat_entry_sales"); input.focus(); });
+    entryLink = serviceLink(SERVICE_URL, "תקלה / שירות", "entry");
+    g.appendChild(sales);
+    g.appendChild(entryLink);
+    wb.appendChild(g);
+  })();
+  var cfgLoaded = !!safeUrl(C.serviceUrl);
+  function loadServiceConfig() {
+    if (cfgLoaded) return;
+    cfgLoaded = true;
+    fetch(API + "/api/config", { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var u = j && j.personas && j.personas[PERSONA] && safeUrl(j.personas[PERSONA].serviceUrl);
+        if (u) { SERVICE_URL = u; if (entryLink) entryLink.href = u; }
+      })
+      .catch(function () {});
+  }
+
   function renderHistory() {
     msgs.innerHTML = "";
     state.msgs.forEach(function (m) {
       var b = bubble(m.role, m.text);
       if (m.role !== "user" && m.tools && m.tools.length) m.tools.forEach(function (t) { addCard(b, t, null); });
+      if (m.role !== "user" && m.handoff) addHandoff(b, m.handoff);
       if (m.disc) addDisclaimer(b, m.disc);
     });
     welcome.hidden = state.msgs.length > 0;
@@ -165,6 +227,7 @@
     var F = document.getElementById("tsfab");
     if (F && F.classList.contains("open") && window.tsFab && window.tsFab.close) window.tsFab.close();
     if (!rendered) { renderHistory(); rendered = true; }
+    loadServiceConfig();
     lastFocus = document.activeElement;
     root.hidden = false;
     html.classList.add("ts-chat-open");
@@ -272,7 +335,7 @@
     setBusy(true);
     var b = bubble("assistant", "");
     b.innerHTML = '<span class="tsch-wait" aria-hidden="true"><i></i><i></i><i></i></span>';
-    var answer = "", tools = [], disc = "", started = false, finished = false;
+    var answer = "", tools = [], disc = "", handoff = "", started = false, finished = false;
     var body = { persona: PERSONA, message: text, token: state.token };
     if (state.sessionId) body.sessionId = state.sessionId;
     ctrl = window.AbortController ? new AbortController() : null;
@@ -295,9 +358,11 @@
       b.classList.remove("is-typing");
       if (!answer && !tools.length) { fail(); return; }
       if (!disc && (tools.length || /\d/.test(answer.replace(/074-?710-?74-?31|41772/g, "")))) disc = DISC;
+      if (handoff) { addHandoff(b, handoff); track("chat_service_offer"); }
       if (disc) addDisclaimer(b, disc);
       var entry = { role: "assistant", text: answer };
       if (tools.length) entry.tools = tools;
+      if (handoff) entry.handoff = handoff;
       if (disc) entry.disc = disc;
       state.msgs.push(entry);
       save();
@@ -315,6 +380,7 @@
       } else if (ev === "done") {
         if (d && d.sessionId) state.sessionId = d.sessionId;
         if (d && d.disclaimer) disc = d.disclaimer;
+        if (d && d.handoff) handoff = safeUrl(d.handoff.url);
         finish();
       } else if (ev === "error") {
         finished = true;
@@ -432,16 +498,19 @@
       pageUrl: page, summary: summary(), website: f.website.value
     };
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(state.sessionId || "")) data.sessionId = state.sessionId;
-    var svc = { persona: PERSONA, name: name, phone: phone, city: data.city, notes: data.notes, interest: "בקשת נציג / הצעת מחיר", pageUrl: /^https?:/.test(page) ? page : "", summary: data.summary };
+    var svc = { persona: PERSONA, name: name, phone: phone, city: data.city, notes: data.notes, interest: C.isStaging ? "סביבת בדיקה – לא לטיפול" : "בקשת נציג / הצעת מחיר", pageUrl: /^https?:/.test(page) ? page : "", summary: data.summary };
     if (data.sessionId) svc.sessionId = data.sessionId;
-    // 1. WordPress (email to the sales inbox), 2. the shared chat service (→ intake when configured).
-    post(C.wpLeadUrl, data).then(function (wp) {
+    // 1. WordPress (email to the sales inbox; skipped when wpLeadUrl is not configured, e.g. staging previews),
+    // 2. the shared chat service (→ intake when configured).
+    (C.wpLeadUrl ? post(C.wpLeadUrl, data) : Promise.resolve({ ok: false, status: 0, j: {} })).then(function (wp) {
       return (data.website ? Promise.resolve({ ok: true }) : post(API + "/api/leads", svc)).then(function (api) {
         leadBtn.disabled = false;
         if (wp.ok || api.ok) {
           lead.reset();
           toggleLead(false);
-          var msg = "תודה " + name + "! הפרטים התקבלו ונציג של טריפל אס יחזור אליכם בהקדם. אפשר גם להתקשר " + PHONE + ".";
+          var msg = C.isStaging
+            ? "סביבת בדיקה – הפרטים נרשמו בשרת הצ'אט כבדיקה בלבד ולא נשלחו לאתר."
+            : "תודה " + name + "! הפרטים התקבלו ונציג של טריפל אס יחזור אליכם בהקדם. אפשר גם להתקשר " + PHONE + ".";
           bubble("assistant", msg);
           state.msgs.push({ role: "assistant", text: msg });
           save();

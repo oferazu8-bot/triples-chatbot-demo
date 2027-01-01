@@ -1,0 +1,27 @@
+/* Storage theme tokens for the staging preview only: the :root / dark palette and the .hp honeypot rule,
+ * copied from triples-storage/assets/css/main.css (public theme CSS). Nothing else from the theme is included. */
+:root{
+	--navy:#36465C;--navy2:#22303f;--teal:#0396A9;--green:#78C107;--green2:#44AA05;
+	--bg:#ffffff;--bg2:#f4f8fa;--card:#ffffff;--tx:#2b394b;--head:#36465C;--mut:#56677a;--line:#dbe5ec;
+	--link:#02778a;--sub:#02778a;--hdr:rgba(255,255,255,.95);--shadow:0 10px 30px rgba(54,70,92,.08);--shadow2:0 18px 40px rgba(54,70,92,.15);
+	--btn-p1:#0B6B58;--btn-p2:#108569;--btn-ptx:#ffffff;
+	--st-slate:#3E4A56;--st-graphite:#5A5B60;--st-cta1:#0B6B58;--st-cta2:#108569;--st-cta1h:#0A5C4C;--st-cta2h:#0D7C66;
+	--st-acc:#0F8F8A;--st-unit-bg:#E9F7F6;--st-unit-tx:#0B7373;--st-mint:#8FF0D6;--st-in-bd:#c9d3e3;--st-pill-bd:#d3d9e2;
+	--st-glow:rgba(15,143,138,.22);--st-disc-bg:#EEF8F6;--st-disc-bd:#8FD3C9;--st-in-bg:#ffffff;--st-calc-bg:#F4F6FA;
+	--warn-bg:#fff3cd;--warn-tx:#5c4503;--warn-bd:#f0c75e;
+	--tag-bg:#e8f4f7;--tag-tx:#02677a;
+	--focus:#0396A9;--r:18px;--w:1200px;
+	color-scheme:light;
+}
+html[data-theme="dark"]{
+	--bg:#121a24;--bg2:#18222e;--card:#1c2733;--tx:#dfe7ef;--head:#f0f5fa;--mut:#a7b5c3;--line:#2c3a49;
+	--link:#46c9db;--sub:#5fd0df;--hdr:rgba(18,26,36,.94);--shadow:0 10px 30px rgba(0,0,0,.35);--shadow2:0 18px 40px rgba(0,0,0,.5);
+	--warn-bg:#3a3014;--warn-tx:#f5dd9a;--warn-bd:#6b5a22;
+	--tag-bg:#173341;--tag-tx:#7fdbe8;--focus:#5fd0df;
+	--st-slate:#33414e;--st-graphite:#3b4652;--st-unit-bg:#16343A;--st-unit-tx:#7FE0D4;--st-in-bd:#3a4a5a;--st-pill-bd:#3a4a5a;
+	--st-glow:rgba(95,208,223,.25);--st-disc-bg:#122d2d;--st-disc-bd:#2d7a70;--st-in-bg:#121a24;--st-calc-bg:#18222e;--st-acc:#5fd0df;
+	color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{color:var(--tx);background:var(--bg)}
+.hp{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0}

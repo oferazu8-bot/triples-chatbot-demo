@@ -17,7 +17,11 @@ export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "tool"; name: string };
 
-export interface ChatOutcome { text: string; toolsUsed: string[]; disclaimer?: string }
+/** What the model asked for via the handoff tool (raw; the server cleans and validates it). */
+export interface HandoffRequest { summary: string; customerPhone?: string }
+
+/** `toolsUsed` lists calculator tools only. */
+export interface ChatOutcome { text: string; toolsUsed: string[]; disclaimer?: string; handoff?: HandoffRequest }
 
 interface PendingCall { id: string; name: string; args: string }
 
@@ -40,6 +44,7 @@ export async function runChat(opts: {
   ];
   const tools = Object.values(persona.tools).map((t) => t.definition);
   const toolsUsed: string[] = [];
+  let handoff: HandoffRequest | undefined;
   let text = "";
 
   for (let step = 0; step <= LIMITS.maxToolSteps; step++) {
@@ -74,7 +79,16 @@ export async function runChat(opts: {
       const tool = persona.tools[c.name];
       let result: unknown;
       if (!tool) result = { error: `unknown tool ${c.name}` };
-      else {
+      else if (tool.kind === "handoff") {
+        // Not a calculator: no `tool` event (site widgets render those as calculator cards), no disclaimer trigger.
+        let args: unknown = null;
+        try { args = c.args ? JSON.parse(c.args) : {}; } catch { /* invalid JSON → rejected below */ }
+        result = tool.run(args, now);
+        const a = args as { summary?: unknown; customerPhone?: unknown } | null;
+        if ((result as { ok?: boolean }).ok && a && typeof a.summary === "string") {
+          handoff = { summary: a.summary, ...(typeof a.customerPhone === "string" ? { customerPhone: a.customerPhone } : {}) };
+        }
+      } else {
         emit({ type: "tool", name: c.name });
         toolsUsed.push(c.name);
         try { result = tool.run(c.args ? JSON.parse(c.args) : {}, now); }
@@ -86,5 +100,6 @@ export async function runChat(opts: {
 
   const out: ChatOutcome = { text, toolsUsed };
   if (needsDisclaimer(text, toolsUsed.length > 0)) out.disclaimer = regulatorDisclaimer(now);
+  if (handoff) out.handoff = handoff;
   return out;
 }

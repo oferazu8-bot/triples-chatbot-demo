@@ -11,7 +11,13 @@
   <h1>שירות הצ'אט של טריפל אס אנרגיה מתחדשת</h1>
   <p>דף בדיקה מקומי. שני יועצים: <b>איגור</b> (אגירה) ו<b>שמשון</b> (סולארי). בחרו יועץ בכתובת: <code>?persona=igor</code> או <code>?persona=shimshon</code>.</p>
   <p>הטמעה: <code>&lt;script src="https://HOST/widget.js" data-persona="igor" defer&gt;&lt;/script&gt;</code></p>
-  <p>בדיקת שירות: <a href="/health">/health</a></p>
+  <p>בדיקת שירות: <a href="/health">/health</a> · הגדרות ציבוריות לווידג'ט: <a href="/api/config">/api/config</a></p>
+  <h2>תצוגה מקדימה של הווידג'טים של האתרים (staging)</h2>
+  <p>הווידג'טים המעודכנים של וורדפרס (מתיקיית <code>integrations/</code>), מול שרת הצ'אט הזה. טופס הפרטים אינו נשלח לוורדפרס.</p>
+  <ul>
+    <li><a href="/preview/solar.html">שמשון – האתר הסולארי (triplesolar.co.il)</a></li>
+    <li><a href="/preview/storage.html">איגור – אתר האגירה (triples-storage.co.il)</a></li>
+  </ul>
   <script>
     (function () {
       var p = new URLSearchParams(location.search).get("persona") === "igor" ? "igor" : "shimshon";

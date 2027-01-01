@@ -18,6 +18,20 @@
     shimshon: "שלום, אני שמשון, היועץ הדיגיטלי של טריפל אס אנרגיה מתחדשת לאנרגיה סולארית. במה אפשר לעזור?"
   };
 
+  /* Service handoff: «שירות טריפל אס» (בן system). Always opened in a new tab, never framed. */
+  var SOURCE = { igor: ["triples-storage.co.il", "איגור"], shimshon: ["triplesolar.co.il", "שמשון"] };
+  var serviceUrl = "https://app.triplesolar.co.il/service-chat?source_site=" + SOURCE[persona][0] + "&bot_name=" + encodeURIComponent(SOURCE[persona][1]);
+  function safeUrl(u) { return typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u) ? u : ""; }
+  var configLoaded = false;
+  function loadConfig(cb) {
+    if (configLoaded) return;
+    configLoaded = true;
+    fetch(BASE + "/api/config", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var u = j && j.personas && j.personas[persona] && safeUrl(j.personas[persona].serviceUrl);
+      if (u) { serviceUrl = u; cb(u); }
+    }).catch(function () { /* keep the default */ });
+  }
+
   function token() {
     var k = "tss-chat-token.v1", t = null;
     try { t = localStorage.getItem(k); } catch (e) { /* storage blocked */ }
@@ -41,7 +55,11 @@
     ".tss-d{display:block;margin-top:6px;font-size:12px;color:#555}.tss-row{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
     ".tss-row textarea{flex:1;resize:none;border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit;height:42px}.tss-row button,.tss-lead button{border:0;border-radius:8px;background:#0b5;color:#fff;padding:0 14px;font:inherit;cursor:pointer}" +
     ".tss-link{background:none;border:0;color:#075;text-decoration:underline;cursor:pointer;font:inherit;padding:0 12px 8px;text-align:right}" +
-    ".tss-lead{display:none;flex-direction:column;gap:6px;padding:10px;border-top:1px solid #eee}.tss-lead.open{display:flex}.tss-lead input{border:1px solid #ccc;border-radius:8px;padding:7px;font:inherit}.tss-lead button{padding:8px}";
+    ".tss-lead{display:none;flex-direction:column;gap:6px;padding:10px;border-top:1px solid #eee}.tss-lead.open{display:flex}.tss-lead input{border:1px solid #ccc;border-radius:8px;padding:7px;font:inherit}.tss-lead button{padding:8px}" +
+    ".tss-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tss-act{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;box-sizing:border-box;padding:8px 14px;border-radius:999px;border:1.5px solid #0b5;background:#fff;color:#064;font:600 14px/1.25 system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:center}" +
+    ".tss-act:hover{background:#e8f5ee}.tss-act:focus-visible{outline:3px solid #075;outline-offset:2px}.tss-act.tss-svc{border-color:#c2410c;color:#9a3412}.tss-act.tss-svc:hover{background:#fff1e8}" +
+    ".tss-act svg{width:14px;height:14px;flex:0 0 auto}.tss-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}" +
+    "@media (max-width:480px){.tss-acts{flex-direction:column}.tss-act{width:100%;min-height:44px}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -66,10 +84,28 @@
   document.body.appendChild(btn); document.body.appendChild(panel);
 
   function bubble(cls, text) { var b = el("div", "tss-m " + cls, text); log.appendChild(b); log.scrollTop = log.scrollHeight; return b; }
-  var greeted = false;
+  var EXT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /* New-tab anchor (never an iframe). The label is plain text; the icon is static markup. */
+  function serviceLink(href, label) {
+    var a = el("a", "tss-act tss-svc");
+    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.appendChild(el("span", null, label));
+    a.insertAdjacentHTML("beforeend", EXT);
+    a.appendChild(el("span", "tss-sr", " (נפתח בלשונית חדשה)"));
+    return a;
+  }
+  var greeted = false, entryLink = null;
+  function greet() {
+    var b = bubble("tss-a", GREET[persona]);
+    var acts = el("div", "tss-acts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", "במה אפשר לעזור?");
+    var sales = el("button", "tss-act", "שאלה / הצעת מחיר"); sales.type = "button";
+    sales.addEventListener("click", function () { input.focus(); });
+    entryLink = serviceLink(serviceUrl, "תקלה / שירות");
+    acts.appendChild(sales); acts.appendChild(entryLink); b.appendChild(acts);
+  }
   function toggle(open) {
     panel.classList.toggle("open", open); btn.setAttribute("aria-expanded", String(open));
-    if (open && !greeted) { greeted = true; bubble("tss-a", GREET[persona]); }
+    if (open && !greeted) { greeted = true; greet(); loadConfig(function (u) { if (entryLink) entryLink.href = u; }); }
     if (open) input.focus();
   }
   btn.addEventListener("click", function () { toggle(!panel.classList.contains("open")); });
@@ -105,7 +141,11 @@
           if (ev === "session" && d.sessionId) setSession(d.sessionId);
           else if (ev === "delta") { answer += d.text; body.textContent = answer; log.scrollTop = log.scrollHeight; }
           else if (ev === "error") body.textContent = d.error;
-          else if (ev === "done" && d.disclaimer && answer.indexOf(d.disclaimer) === -1) out.appendChild(el("small", "tss-d", d.disclaimer));
+          else if (ev === "done") {
+            if (d.disclaimer && answer.indexOf(d.disclaimer) === -1) out.appendChild(el("small", "tss-d", d.disclaimer));
+            var hu = d.handoff && safeUrl(d.handoff.url);
+            if (hu) { var acts = el("div", "tss-acts"); acts.appendChild(serviceLink(hu, "פתיחת קריאת שירות")); out.appendChild(acts); log.scrollTop = log.scrollHeight; }
+          }
         }
         function pump() {
           return reader.read().then(function (r) {

@@ -8,6 +8,7 @@ import { runChat, type ChatClient } from "./chat.js";
 import { RateLimiter, chatLimiter, checkMessage, hashIp, leadLimiter, originAllowed, turnsExceeded } from "./guard.js";
 import { forwardLead, leadSchema, maskPhone, newLeadId, type FetchFn, type LeadRecord } from "./leads.js";
 import { PERSONA_SPECS } from "./personas.js";
+import { SERVICE_BUTTON_LABEL, SERVICE_NAME_HE, publicServiceConfig, resolveHandoff } from "./service.js";
 import { SESSION_ID_RE, Store, TOKEN_RE } from "./store.js";
 import { israelIsoTime } from "./time.js";
 
@@ -21,6 +22,7 @@ export interface AppDeps {
   /** Receives background promises (non-blocking webhook forwards); tests can await them. */
   background?: (p: Promise<unknown>) => void;
   publicDir?: string;
+  integrationsDir?: string;
 }
 
 const ERR = {
@@ -66,7 +68,8 @@ export function createApp(deps: AppDeps) {
   // Strict CORS allowlist. Requests without Origin (curl, server-to-server) pass; a foreign Origin is refused on /api.
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    const ok = originAllowed(origin, config.allowedOrigins);
+    // Same-origin pages (demo + /preview/ pages served by this service) are always allowed.
+    const ok = originAllowed(origin, config.allowedOrigins) || (!!origin && origin === `${req.protocol}://${req.get("host")}`);
     if (origin) res.vary("Origin");
     if (ok) {
       res.setHeader("Access-Control-Allow-Origin", origin!);
@@ -93,6 +96,12 @@ export function createApp(deps: AppDeps) {
       personas: [...PERSONAS],
       time: israelIsoTime(now()),
     });
+  });
+
+  // Public widget config (no secrets): where «תקלה / שירות» and «פתיחת קריאת שירות» point.
+  const publicConfig = publicServiceConfig(config.serviceChatUrl);
+  app.get("/api/config", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=300").json(publicConfig);
   });
 
   app.post("/api/chat", async (req, res) => {
@@ -134,8 +143,19 @@ export function createApp(deps: AppDeps) {
         userText: msg.text, now: t, signal: ac.signal,
         emit: (e) => (e.type === "delta" ? send("delta", { text: e.text }) : send("tool", { name: e.name })),
       });
+      const handoff = resolveHandoff({
+        baseUrl: config.serviceChatUrl,
+        persona,
+        ...(outcome.handoff ? { request: outcome.handoff } : {}),
+        userText: msg.text,
+        priorUserTexts: session.messages.filter((m) => m.role === "user").map((m) => m.content),
+        ref: session.id,
+      });
       const at = t.toISOString();
-      session.messages.push({ role: "user", content: msg.text, at }, { role: "assistant", content: outcome.text, at: now().toISOString() });
+      session.messages.push(
+        { role: "user", content: msg.text, at },
+        { role: "assistant", content: outcome.text, at: now().toISOString(), ...(handoff ? { handoff: { summary: handoff.summary } } : {}) },
+      );
       session.updatedAt = now().toISOString();
       await store.saveSession(session);
       send("done", {
@@ -143,6 +163,7 @@ export function createApp(deps: AppDeps) {
         turnsLeft: LIMITS.maxUserTurns - (userTurns + 1),
         ...(outcome.toolsUsed.length ? { tools: outcome.toolsUsed } : {}),
         ...(outcome.disclaimer ? { disclaimer: outcome.disclaimer } : {}),
+        ...(handoff ? { handoff: { url: handoff.url, label: SERVICE_BUTTON_LABEL, serviceName: SERVICE_NAME_HE } } : {}),
       });
     } catch (err) {
       if (!ac.signal.aborted) {
@@ -175,6 +196,9 @@ export function createApp(deps: AppDeps) {
   });
 
   const publicDir = deps.publicDir ?? path.resolve(import.meta.dirname, "../../public");
+  // Staging previews load the ready-to-copy WordPress widgets straight from integrations/ (single source).
+  const integrationsDir = deps.integrationsDir ?? path.resolve(import.meta.dirname, "../../integrations");
+  app.use("/preview/wp", express.static(integrationsDir, { maxAge: "5m", index: false, extensions: [], dotfiles: "ignore" }));
   app.use(express.static(publicDir, { maxAge: "5m", index: "index.html" }));
 
   app.use((_req, res) => { res.status(404).json({ error: "not found" }); });

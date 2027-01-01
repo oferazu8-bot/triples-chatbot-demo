@@ -24,6 +24,19 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
   "http://localhost:8080",
 ];
 
+export const DEFAULT_SERVICE_CHAT_URL = "https://app.triplesolar.co.il/service-chat";
+
+/** SERVICE_CHAT_URL → absolute http(s) URL without credentials or fragment. Empty / unsafe → the default. */
+export function parseServiceChatUrl(raw: string | undefined): string {
+  const v = (raw ?? "").trim();
+  if (!v) return DEFAULT_SERVICE_CHAT_URL;
+  let u: URL;
+  try { u = new URL(v); } catch { return DEFAULT_SERVICE_CHAT_URL; }
+  if ((u.protocol !== "https:" && u.protocol !== "http:") || !u.hostname || u.username || u.password) return DEFAULT_SERVICE_CHAT_URL;
+  u.hash = "";
+  return u.href;
+}
+
 export const LIMITS = {
   chatPerMinute: 10,
   chatPerDay: 100,
@@ -47,6 +60,8 @@ export interface Config {
   benIntakeKey: string;
   wpWebhookStorage: string;
   wpWebhookSolar: string;
+  /** Service page in the בן system (opened in a new tab). Always a safe absolute http(s) URL. */
+  serviceChatUrl: string;
 }
 
 /** `CHAT_ENABLED` is on unless explicitly false / 0 / off (case-insensitive). */
@@ -75,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     benIntakeKey: (env.BEN_INTAKE_KEY ?? "").trim(),
     wpWebhookStorage: (env.WP_LEAD_WEBHOOK_STORAGE ?? "").trim(),
     wpWebhookSolar: (env.WP_LEAD_WEBHOOK_SOLAR ?? "").trim(),
+    serviceChatUrl: parseServiceChatUrl(env.SERVICE_CHAT_URL),
   };
 }
 

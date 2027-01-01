@@ -145,3 +145,14 @@ html[data-theme="dark"] .tsc-send:hover,html[data-theme="dark"] .tsc-send:focus-
 html[data-theme="dark"] .tsc-lead-st.is-error{color:#ff8a80}
 
 @media print{.tsc{display:none!important}}
+
+/* 0.1.14 – service handoff («שירות טריפל אס»): opening choice in the welcome bubble + «פתיחת קריאת שירות» under a reply.
+ * White on --st-cta1 #0B6B58 = 6.45:1 (AA). */
+.tsc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tsc-act{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;box-sizing:border-box;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--st-pill-bd);background:var(--card);color:var(--head);font:700 .9rem/1.25 Heebo,Arial,sans-serif;text-align:center;text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.tsc-act:hover{background:var(--st-unit-bg);border-color:var(--st-acc);color:var(--head)}
+.tsc-act.is-svc{background:var(--st-cta1);border-color:var(--st-cta1);color:#fff}
+.tsc-act.is-svc:hover{background:var(--st-cta1h);border-color:var(--st-cta1h);color:#fff}
+.tsc-act:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tsc-act svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:768px){.tsc-acts.is-entry{flex-direction:column}.tsc-act{min-height:44px}.tsc-acts.is-entry .tsc-act{width:100%}}

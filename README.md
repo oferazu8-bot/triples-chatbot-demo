@@ -26,12 +26,25 @@ curl -s http://localhost:8080/health
   - `session`: `{ sessionId, persona }`. The client stores `sessionId` and sends it with the next message.
   - `tool`: `{ name }` when a calculator ran.
   - `delta`: `{ text }`, the streamed reply text.
-  - `done`: `{ sessionId, turnsLeft, tools?, disclaimer? }`. `disclaimer` is present when the reply contains a digit or a calculator ran.
+  - `done`: `{ sessionId, turnsLeft, tools?, disclaimer?, handoff? }`. `disclaimer` is present when the reply contains a digit or a calculator ran. `handoff` is described below.
   - `error`: `{ error }`.
+- `GET /api/config`: public widget config, no secrets. Returns `{ serviceChatUrl, serviceName, buttonLabel, personas: { igor|shimshon: { sourceSite, botName, serviceUrl } } }`. `serviceUrl` is the ready «תקלה / שירות» link for the opening bubble.
 
   `token` is an anonymous browser-held random string (32–128 chars, `[A-Za-z0-9_-]`). Only its SHA-256 is stored. History is read from server storage only. Any history the client sends is ignored.
   Returns 503 with the Hebrew "service unavailable" message when `CHAT_ENABLED` is off or `OPENAI_API_KEY` is missing.
 - `POST /api/leads` `{ persona, name, phone, email?, city?, interest?, notes?, pageUrl?, sessionId?, summary? }` returns `{ ok, id, forwarded: { ben, wp } }`.
+
+## Service handoff («שירות טריפל אס»)
+Both bots remain sales and information bots. Service issues go to one service page in the בן system, configured by `SERVICE_CHAT_URL` (default `https://app.triplesolar.co.il/service-chat`).
+- **`SERVICE_CHAT_URL`**: only absolute `http(s)` URLs without credentials are accepted. An empty, missing, or unsafe value falls back to the default, and any `#fragment` is dropped. Query params already in the URL are kept, and the service's own params replace any with the same name.
+- **Query params:** `source_site` (`triplesolar.co.il` for shimshon, `triples-storage.co.il` for igor), `bot_name` (`שמשון` / `איגור`). Mid-conversation links also carry `summary` (Hebrew, at most 300 characters, phone numbers removed), `ref` (the session id, never the token) and `phone` (only a number the customer typed; the company numbers are never used).
+- **Opening bubble:** two buttons. «שאלה / הצעת מחיר» focuses the input. «תקלה / שירות» opens the service page with `source_site` and `bot_name`.
+- **Mid-conversation:** the model calls the `open_service_request` tool (`summary`, optional `customerPhone`) when the customer reports a fault. This tool emits no `tool` SSE event and does not trigger the disclaimer. If the model skips the tool, a conservative keyword check on clear fault messages (`src/service.ts`) still adds the button with a summary built from the customer's words. `done.handoff = { url, label: "פתיחת קריאת שירות", serviceName }`.
+- **Widgets:** the link is always `<a target="_blank" rel="noopener noreferrer">`, never an iframe (the service page sends `X-Frame-Options: DENY`). Photos are never requested in the chat.
+
+## WordPress widgets and staging previews
+The live sites use their own theme widgets, not `public/widget.js`. Updated, ready-to-copy versions are in `integrations/` (see `integrations/README.md`).
+The service also serves staging previews of those exact files: `/preview/solar.html` (שמשון) and `/preview/storage.html` (איגור). They are linked from the demo index. The previews call the same-origin API, and their lead form never posts to WordPress: `wpLeadUrl` is not set and `isStaging` is true. Same-origin pages are always allowed by CORS.
 
 ## Guards
 - Rate limits per salted hashed IP: chat 10/min and 100/day; leads 5/min and 20/day. Limits are in memory (single process).
@@ -46,7 +59,8 @@ curl -s http://localhost:8080/health
 
 ## Environment (names only)
 `PORT`, `DATA_DIR` (default `./data`; use a Railway volume), `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-4.1`), `CHAT_ENABLED`,
-`IP_HASH_SALT`, `ALLOWED_ORIGINS`, `BEN_INTAKE_URL`, `BEN_INTAKE_KEY`, `WP_LEAD_WEBHOOK_STORAGE`, `WP_LEAD_WEBHOOK_SOLAR`.
+`IP_HASH_SALT`, `ALLOWED_ORIGINS`, `BEN_INTAKE_URL`, `BEN_INTAKE_KEY`, `WP_LEAD_WEBHOOK_STORAGE`, `WP_LEAD_WEBHOOK_SOLAR`,
+`SERVICE_CHAT_URL` (service page for the handoff; default `https://app.triplesolar.co.il/service-chat`; not a secret).
 
 ## Embed (not on the live sites yet)
 ```html

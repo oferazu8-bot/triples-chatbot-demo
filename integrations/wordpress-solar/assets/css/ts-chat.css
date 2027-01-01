@@ -203,3 +203,19 @@ html[data-theme="dark"] .tsch-tel { color: var(--tsch-b) !important; }
 @media (prefers-reduced-motion: reduce) {
   .tsch, .tsch-launch, .tsch *, .tsch-launch * { animation: none !important; transition: none !important; }
 }
+
+/* 1.1.4.13 – service handoff («שירות טריפל אס»): opening choice in the welcome bubble + «פתיחת קריאת שירות» under a reply.
+ * #tsch prefix: beats `.tsch-b a` / dark-mode link colours. White on #C44715 = 4.9:1 (AA). */
+#tsch .tsch-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; white-space: normal; }
+#tsch .tsch-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 8px 14px; border: 1.5px solid var(--tsch-b); border-radius: 999px; background: var(--tsch-bg); color: var(--tsch-fg); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+#tsch .tsch-act:hover { background: color-mix(in srgb, var(--tsch-b) 14%, var(--tsch-bg)); }
+#tsch .tsch-act.is-svc { border-color: var(--tsch-a); background: var(--tsch-a); color: #FFFFFF; }
+#tsch .tsch-act.is-svc:hover { background: #A63B10; border-color: #A63B10; color: #FFFFFF; }
+#tsch .tsch-act:focus-visible { outline: 3px solid var(--tsch-a); outline-offset: 2px; }
+html[data-theme="dark"] #tsch .tsch-act:focus-visible { outline-color: var(--tsch-b); }
+#tsch .tsch-act svg { width: 15px; height: 15px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) {
+  #tsch .tsch-acts.is-entry { flex-direction: column; }
+  #tsch .tsch-act { min-height: 44px; }
+  #tsch .tsch-acts.is-entry .tsch-act { width: 100%; }
+}

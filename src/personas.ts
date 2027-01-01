@@ -4,20 +4,20 @@ import { COMPANY_PHONE, type Persona } from "./config.js";
 import { disclaimerInstruction } from "./disclaimer.js";
 import { estimateSolarSystem, solarInputSchema } from "./tools/solar.js";
 import { estimateStorageSystem, storageInputSchema } from "./tools/storage.js";
-
-const WHATSAPP_PHONE = "054-895-8108";
-const WHATSAPP_LINK = "https://wa.me/972548958108";
+import { SERVICE_NAME_HE, SERVICE_SUMMARY_MAX } from "./service.js";
 
 const COMPANY = `טריפל אס אנרגיה מתחדשת (קבלן רשום 41772, טלפון ${COMPANY_PHONE})`;
 
-const COMMON_RULES = (now: Date) => `כללים מחייבים:
+const SERVICE_RULES = `שירות ותקלות: אתה יועץ מכירות ומידע, לא מוקד שירות. כשלקוח מתאר תקלה או בעיה במערכת קיימת (למשל המהפך מציג תקלה, המערכת לא מייצרת, הסוללה לא נטענת, צריך טכנאי) – קרא לכלי open_service_request עם סיכום קצר בעברית של התקלה, וענה בקצרה (1–2 משפטים) שאפשר לפתוח קריאת שירות ב«${SERVICE_NAME_HE}» בכפתור «פתיחת קריאת שירות» שמופיע מתחת לתשובה. אל תאבחן לעומק, אל תבקש ואל תציע לשלוח תמונות, אל תבקש טלפון ואל תכתוב כתובת אינטרנט של דף השירות. שאלות מכירה ומידע (מחיר, הצעה, איך המערכת עובדת, מה כוללת האחריות באופן כללי) אינן תקלה – אל תקרא לכלי עליהן.`;
+
+const COMMON_RULES =(now: Date) => `כללים מחייבים:
 - איסור מוחלט להמציא מספרים, מחירים, תעריפים, חיסכון, IRR, ROI או החזר השקעה. אל תציג עמלות, HOT או מבצעים. כל מספר מגיע אך ורק מהכלי שלך או מהעובדות שבהנחיה הזו. אם אין נתון – אמור שהוא ייבדק בהצעה המקצועית.
 - תשובות קצרות וברורות: 3–4 שורות לכל היותר, ובסוף שאלה אחת שמקדמת את השיחה. בלי טבלאות.
 - בלי שמות עובדים אישיים. מי שרוצה נציג – להשאיר פרטים בטופס בצ'אט או להתקשר ${COMPANY_PHONE}.
-- ערוצי קשר: טלפון ${COMPANY_PHONE} – לשיחות קוליות בלבד, המספר הזה אינו בוואטסאפ. וואטסאפ של החברה: ${WHATSAPP_PHONE} (קישור: ${WHATSAPP_LINK}). כשלקוח שואל על וואטסאפ או רוצה לכתוב בוואטסאפ – תן את ${WHATSAPP_PHONE} ואת הקישור. לעולם אל תאמר שאין לנו וואטסאפ או שאין שירות וואטסאפ.
-- לעולם אל תמסור את מספר המשרד 04-633-4507.
+- טלפון: המספר היחיד שמותר לך להזכיר או להציג הוא ${COMPANY_PHONE} (שיחות קוליות). לעולם אל תמסור מספר טלפון, וואטסאפ או קישור וואטסאפ אחר של החברה, גם אם הלקוח מזכיר מספר כזה. כשלקוח שואל על וואטסאפ – הצע להתקשר ${COMPANY_PHONE} או להשאיר פרטים בטופס בצ'אט.
 - אל תבקש פרטים מזהים מעבר לשם, טלפון ויישוב, ורק כשהלקוח מעוניין בהצעה.
 - אם השאלה אינה קשורה לאנרגיה סולארית או לאגירה – החזר בעדינות לנושא.
+- ${SERVICE_RULES}
 - ${disclaimerInstruction(now)}`;
 
 const IGOR = (now: Date) => `אתה "איגור", היועץ הדיגיטלי של ${COMPANY} באתר האגירה triples-storage.co.il. דבר בעברית, מקצועי, חם ותמציתי.
@@ -52,12 +52,14 @@ ${COMMON_RULES(now)}`;
 export interface ToolDef {
   definition: ChatCompletionTool;
   run: (args: unknown, now: Date) => unknown;
+  /** "calculator" (default) drives the regulator disclaimer; "handoff" only asks the server to offer the service-page button. */
+  kind?: "calculator" | "handoff";
 }
 
-function fnTool(name: string, description: string, schema: z.ZodType, run: ToolDef["run"]): ToolDef {
+function fnTool(name: string, description: string, schema: z.ZodType, run: ToolDef["run"], kind: ToolDef["kind"] = "calculator"): ToolDef {
   const parameters = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
   delete parameters.$schema;
-  return { definition: { type: "function", function: { name, description, parameters } }, run };
+  return { definition: { type: "function", function: { name, description, parameters } }, run, kind };
 }
 
 export const STORAGE_TOOL = fnTool(
@@ -74,6 +76,23 @@ export const SOLAR_TOOL = fnTool(
   (args, now) => estimateSolarSystem(args, now),
 );
 
+export const SERVICE_TOOL_NAME = "open_service_request";
+
+export const serviceRequestSchema = z.object({
+  summary: z.string().max(1000).describe(`סיכום קצר בעברית (עד ${SERVICE_SUMMARY_MAX} תווים) של התקלה או בקשת השירות, לפי מה שהלקוח כתב: איזה רכיב, מה קורה, ממתי. בלי מספרי טלפון ובלי פרטים שהלקוח לא מסר.`),
+  customerPhone: z.string().max(40).optional().describe("רק אם הלקוח עצמו כתב בשיחה מספר טלפון ליצירת קשר – המספר כפי שכתב. לעולם אל תמציא מספר ואל תשתמש במספר של החברה."),
+});
+
+export const SERVICE_TOOL = fnTool(
+  SERVICE_TOOL_NAME,
+  `מציג ללקוח כפתור «פתיחת קריאת שירות» שפותח את «${SERVICE_NAME_HE}» בלשונית חדשה. לקרוא רק כשהלקוח מדווח על תקלה, שגיאה או בעיה במערכת קיימת, או מבקש טכנאי / שירות. לא לשאלות מכירה, מחיר או מידע כללי.`,
+  serviceRequestSchema,
+  (args) => serviceRequestSchema.safeParse(args).success
+    ? { ok: true, note: "הכפתור «פתיחת קריאת שירות» יוצג ללקוח מתחת לתשובה. ענה בקצרה, בלי כתובת אינטרנט ובלי לבקש תמונות." }
+    : { ok: false, error: "summary is required" },
+  "handoff",
+);
+
 export interface PersonaSpec {
   id: Persona;
   displayName: string;
@@ -83,6 +102,6 @@ export interface PersonaSpec {
 }
 
 export const PERSONA_SPECS: Record<Persona, PersonaSpec> = {
-  igor: { id: "igor", displayName: "איגור", site: "triples-storage.co.il", systemPrompt: IGOR, tools: { estimate_storage_system: STORAGE_TOOL } },
-  shimshon: { id: "shimshon", displayName: "שמשון", site: "triplesolar.co.il", systemPrompt: SHIMSHON, tools: { estimate_solar_system: SOLAR_TOOL } },
+  igor: { id: "igor", displayName: "איגור", site: "triples-storage.co.il", systemPrompt: IGOR, tools: { estimate_storage_system: STORAGE_TOOL, [SERVICE_TOOL_NAME]: SERVICE_TOOL } },
+  shimshon: { id: "shimshon", displayName: "שמשון", site: "triplesolar.co.il", systemPrompt: SHIMSHON, tools: { estimate_solar_system: SOLAR_TOOL, [SERVICE_TOOL_NAME]: SERVICE_TOOL } },
 };

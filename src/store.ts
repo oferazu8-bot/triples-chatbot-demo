@@ -3,7 +3,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Persona } from "./config.js";
 
-export interface StoredMessage { role: "user" | "assistant"; content: string; at: string }
+export interface StoredMessage {
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+  /** Assistant turns that offered the «פתיחת קריאת שירות» button (summary only; never the token). */
+  handoff?: { summary: string };
+}
 export interface Session {
   id: string;
   persona: Persona;

@@ -1,5 +1,9 @@
-/* «איגור» – storage-advisor chat widget (theme 0.1.13). Config: window.TSS_CHAT_CONFIG (inc/chat-widget.php).
- * No network request happens until the visitor sends a message or a lead. */
+/* «איגור» – storage-advisor chat widget (theme 0.1.14 – service handoff). Config: window.TSS_CHAT_CONFIG (inc/chat-widget.php).
+ * No network request happens until the visitor opens the chat (one GET {api}/api/config for the service link),
+ * sends a message or sends a lead.
+ * Service handoff («שירות טריפל אס»): the welcome bubble offers «שאלה / הצעת מחיר» (focus the input) and
+ * «תקלה / שירות» (service page in a NEW TAB, never an iframe). When a reply's `done` event carries `handoff.url`,
+ * a «פתיחת קריאת שירות» link is added under it. TSS_CHAT_CONFIG.serviceUrl overrides the fetched URL. */
 (function () {
 	'use strict';
 	var d = document, root = d.getElementById('tsc');
@@ -10,6 +14,9 @@
 	var PHONE = CFG.phone || '074-710-74-31';
 	var PHONE_HREF = CFG.phoneHref || 'tel:0747107431';
 	var K = { token: 'tss-igor-token', session: 'tss-igor-session', log: 'tss-igor-log' };
+	function safeUrl(u) { return typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; }
+	var SERVICE_URL = safeUrl(CFG.serviceUrl) ||
+		'https://app.triplesolar.co.il/service-chat?source_site=triples-storage.co.il&bot_name=' + encodeURIComponent('איגור');
 
 	var drawer = d.getElementById('tsc-drawer');
 	var log = root.querySelector('[data-tsc-log]');
@@ -119,12 +126,68 @@
 		log.appendChild(m);
 		scroll();
 	}
+	/* ---------- service handoff («שירות טריפל אס», new tab only) ---------- */
+	var SVG_NS = 'http://www.w3.org/2000/svg';
+	function extIcon() {
+		var s = d.createElementNS(SVG_NS, 'svg'), p = d.createElementNS(SVG_NS, 'path');
+		s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+		p.setAttribute('d', 'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5');
+		s.appendChild(p);
+		return s;
+	}
+	function serviceLink(href, label) {
+		var a = d.createElement('a');
+		a.className = 'tsc-act is-svc';
+		a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+		var t = d.createElement('span'); t.textContent = label; a.appendChild(t);
+		a.appendChild(extIcon());
+		var sr = d.createElement('span'); sr.className = 'tsc-sr'; sr.textContent = ' (נפתח בלשונית חדשה)'; a.appendChild(sr);
+		return a;
+	}
+	function addHandoff(m, url) {
+		url = safeUrl(url);
+		if (!url || m.querySelector('.tsc-acts')) return;
+		var g = d.createElement('div');
+		g.className = 'tsc-acts';
+		g.appendChild(serviceLink(url, 'פתיחת קריאת שירות'));
+		m.insertBefore(g, m.querySelector('.tsc-disc'));
+	}
+	// Opening choice inside the static welcome bubble (kept across «שיחה חדשה», so it never duplicates).
+	var entryLink = null;
+	(function () {
+		var w = log.querySelector('.tsc-welcome');
+		if (!w || w.querySelector('.tsc-acts')) return;
+		var g = d.createElement('div');
+		g.className = 'tsc-acts is-entry';
+		g.setAttribute('role', 'group');
+		g.setAttribute('aria-label', 'במה אפשר לעזור?');
+		var sales = d.createElement('button');
+		sales.type = 'button'; sales.className = 'tsc-act'; sales.textContent = 'שאלה / הצעת מחיר';
+		sales.addEventListener('click', function () { input.focus(); });
+		entryLink = serviceLink(SERVICE_URL, 'תקלה / שירות');
+		g.appendChild(sales); g.appendChild(entryLink);
+		w.appendChild(g);
+	})();
+	var cfgLoaded = !!safeUrl(CFG.serviceUrl) || !API;
+	function loadServiceConfig() {
+		if (cfgLoaded) return;
+		cfgLoaded = true;
+		fetch(API + '/api/config', { mode: 'cors', credentials: 'omit' })
+			.then(function (r) { return r.ok ? r.json() : null; })
+			.then(function (j) {
+				var u = j && j.personas && j.personas[PERSONA] && safeUrl(j.personas[PERSONA].serviceUrl);
+				if (u) { SERVICE_URL = u; if (entryLink) entryLink.href = u; }
+			})
+			.catch(function () {});
+	}
+
 	function restore() {
 		try { history = JSON.parse(lsGet(K.log) || '[]') || []; } catch (e) { history = []; }
 		if (!Array.isArray(history)) history = [];
 		history.forEach(function (h) {
 			if (h.tool) { toolCard({ name: h.tool }); return; }
 			var m = bubble(h.role, h.text);
+			if (h.handoff) addHandoff(m, h.handoff);
 			if (h.disc) addDisclaimer(m, h.disc);
 		});
 		if (history.length && chips) chips.hidden = true;
@@ -135,7 +198,7 @@
 		drawer.hidden = !on;
 		root.classList.toggle('is-open', on);
 		openers.forEach(function (b) { b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
-		if (on) { opener = d.activeElement; setTimeout(function () { input.focus(); scroll(); }, 30); }
+		if (on) { loadServiceConfig(); opener = d.activeElement; setTimeout(function () { input.focus(); scroll(); }, 30); }
 		else if (opener && opener.focus && d.contains(opener) && opener.offsetParent !== null) opener.focus();
 	}
 	openers.forEach(function (b) { b.addEventListener('click', function () { setOpen(drawer.hidden); }); });
@@ -204,7 +267,11 @@
 					if (data.sessionId) lsSet(K.session, data.sessionId);
 					var disc = data.disclaimer || ((usedTool || (data.tools && data.tools.length) || /\d/.test(acc)) ? CFG.disclaimer : '');
 					if (disc && acc.indexOf(disc) === -1) addDisclaimer(bot, disc);
-					history.push({ role: 'bot', text: acc, disc: disc && acc.indexOf(disc) === -1 ? disc : '' });
+					var hand = data.handoff ? safeUrl(data.handoff.url) : '';
+					if (hand) addHandoff(bot, hand);
+					var entry = { role: 'bot', text: acc, disc: disc && acc.indexOf(disc) === -1 ? disc : '' };
+					if (hand) entry.handoff = hand;
+					history.push(entry);
 					saveLog();
 				} else if (ev === 'error') failed = data.error || 'אירעה תקלה בשירות.';
 			}
